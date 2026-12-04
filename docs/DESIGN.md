@@ -31,13 +31,12 @@ if __name__ == "__main__":
 
 日常開發流程：
 
-1. 從最新的 `main` 建立 `feature/<簡述>` 或 `fix/<簡述>` 分支。
-2. 依模組職責修改程式；新增邏輯時，在 `tests/` 補上 pytest 測試。
-3. 本機執行 `python -m pytest`，確認測試通過。
-4. 推送分支並建立 Pull Request；等待 GitHub Actions 測試及 Ruff 檢查通過後再合併。
-5. 若程式行為改變，同步更新本文件及相關架構文件。
+1. 依模組職責修改程式；新增邏輯時，在 `tests/` 補上 pytest 測試。
+2. 程式邏輯變更時執行 `python -m pytest`；純文件修正不要求執行測試或 Ruff。
+3. 文件修正直接上傳至 GitHub 儲存庫，不需建立本機 Git 分支或 Pull Request。
+4. 若程式行為改變，同步更新本文件及相關架構文件。
 
-Ruff 目前由 CI 執行，本機安裝與檢查暫緩。協作細節另見 `CONTRIBUTING.md`。
+Ruff 檢查不在目前工作流程中；本機不安裝或執行 Ruff。協作細節另見 `CONTRIBUTING.md`。
 
 ## 核心狀態管理
 

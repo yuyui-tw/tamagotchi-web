@@ -352,6 +352,7 @@ function renderPet(pet, interaction = null) {
   petIsDead = pet.is_dead;
   petIsSleeping = pet.sleeping;
   currentPetStatus = petIsDead ? "dead" : pet.status;
+  document.querySelector("#pet-name").textContent = pet.name;
   for (const name of statNames) {
     document.querySelector(`#${name}`).textContent = pet[name];
   }
@@ -439,10 +440,23 @@ actionButtons.forEach((button) => {
 });
 
 restartButton.addEventListener("click", async () => {
-  if (
-    actionInProgress ||
-    !window.confirm("重新開始會重置小雞狀態並清空互動紀錄，確定嗎？")
-  ) {
+  if (actionInProgress) {
+    return;
+  }
+
+  const nameInput = window.prompt(
+    "重新開始並為小雞輸入姓名（最多 20 字）：",
+    latestPet?.name || "小雞",
+  );
+  if (nameInput === null) {
+    return;
+  }
+  const name = nameInput.trim();
+  if (!name || name.length > 20) {
+    message.textContent = "姓名請輸入 1 到 20 個字。";
+    return;
+  }
+  if (!window.confirm(`將以「${name}」重新開始並清空互動紀錄，確定嗎？`)) {
     return;
   }
 
@@ -453,7 +467,11 @@ restartButton.addEventListener("click", async () => {
   restartButton.disabled = true;
 
   try {
-    const response = await fetch("/api/pet/restart", { method: "POST" });
+    const response = await fetch("/api/pet/restart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
     const pet = await response.json();
     if (!response.ok) {
       throw new Error(pet.error || "無法重新開始。");

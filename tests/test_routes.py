@@ -29,6 +29,7 @@ def test_pet_api_supports_read_and_effective_action(tmp_path: Path) -> None:
     assert "(^_^)" not in page_text
     assert 'id="pixel-chick"' in page_text
     assert 'id="restart-button"' in page_text
+    assert 'id="pet-name"' in page_text
     assert 'id="command-form"' not in page_text
 
     initial = client.get("/api/pet")
@@ -82,12 +83,48 @@ def test_restart_resets_pet_and_returns_happy_state(tmp_path: Path) -> None:
     assert response.json["status"] == "happy"
     assert response.json["is_dead"] is False
     assert response.json["message"] == "重新開始了！小雞又精神飽滿了。"
+    assert response.json["name"] == "小雞"
     assert (
         saved_pet.hunger,
         saved_pet.mood,
         saved_pet.energy,
         saved_pet.cleanliness,
     ) == (100, 100, 100, 100)
+
+
+def test_restart_accepts_and_persists_custom_pet_name(tmp_path: Path) -> None:
+    database_path = tmp_path / "named-pet.db"
+    app = create_app({"TESTING": True, "DATABASE": str(database_path)})
+
+    response = app.test_client().post(
+        "/api/pet/restart",
+        json={"name": "小糰子"},
+    )
+    saved_pet = load_pet(database_path, now=response.json["updated_at"])
+
+    assert response.status_code == 200
+    assert response.json["name"] == "小糰子"
+    assert response.json["message"] == "重新開始了！小糰子又精神飽滿了。"
+    assert saved_pet.name == "小糰子"
+
+
+@pytest.mark.parametrize(
+    ("name", "expected_error"),
+    [
+        ("   ", "姓名請輸入 1 到 20 個字。"),
+        ("小" * 21, "姓名請輸入 1 到 20 個字。"),
+        (123, "姓名必須是文字。"),
+    ],
+)
+def test_restart_rejects_invalid_name(
+    tmp_path: Path, name: object, expected_error: str
+) -> None:
+    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "pet.db")})
+
+    response = app.test_client().post("/api/pet/restart", json={"name": name})
+
+    assert response.status_code == 400
+    assert response.json["error"] == expected_error
 
 
 def test_full_stat_action_returns_200_without_saving(

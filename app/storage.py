@@ -126,10 +126,12 @@ def save_pet(pet: Pet, database_path: Path = DEFAULT_DATABASE) -> None:
 def restart_pet(
     database_path: Path = DEFAULT_DATABASE,
     now: float | None = None,
+    name: str = "小雞",
 ) -> Pet:
     current_time = time.time() if now is None else now
     pet = replace(
         Pet(),
+        name=name,
         updated_at=current_time,
         decay_checked_at=current_time,
     )

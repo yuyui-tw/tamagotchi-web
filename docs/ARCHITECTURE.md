@@ -23,7 +23,7 @@ decay_remainder_seconds REAL, sleep_started_at REAL, sleep_until REAL
 `DECAY_INTERVAL_SECONDS` 預設為 30（測試用；正式版改為 3600），每個間隔執行一步，
 最多補算 24 步。`updated_at` 只前進完整步數，因此未滿一個間隔的餘數會保留；
 超過上限時，套用 24 步後將 `updated_at` 設為目前時間，捨棄額外離線時間。
-本機執行器 `run.py` 覆寫為 15 秒，全新寵物未互動約 5 分鐘可進入死亡狀態；
+本機執行器 `run.py` 覆寫為 90 秒，全新寵物未互動約 30 分鐘可進入死亡狀態；
 `create_app()` 未覆寫時仍使用 30 秒預設值。
 
 睡覺會持續 40 秒，期間以一半速率累積衰減時間；睡眠結束後恢復 30 點體力，

@@ -13,7 +13,7 @@ python -m pip install -r requirements-dev.txt
 python run.py
 ```
 
-開發伺服器預設在 `http://127.0.0.1:5000`，`run.py` 將本機衰減間隔設為 15 秒；由 `create_app()` 建立的預設值為 30 秒。執行測試：
+開發伺服器預設在 `http://127.0.0.1:5000`，`run.py` 將本機衰減間隔設為 90 秒，全新寵物未互動約 30 分鐘進入死亡狀態；由 `create_app()` 建立的預設值為 30 秒。執行測試：
 
 ```powershell
 python -m pytest
@@ -23,7 +23,7 @@ python -m pytest
 
 ```python
 # run.py
-app = create_app({"DECAY_INTERVAL_SECONDS": 15})
+app = create_app({"DECAY_INTERVAL_SECONDS": 90})
 
 if __name__ == "__main__":
     app.run(debug=True)

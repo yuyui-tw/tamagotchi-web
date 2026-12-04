@@ -17,7 +17,19 @@ def test_pet_api_supports_read_and_effective_action(tmp_path: Path) -> None:
     page_text = page.get_data(as_text=True)
     assert page.status_code == 200
     assert "我的電子雞" in page_text
-    assert "餵食、玩耍、睡覺、清潔" in page_text
+    for action, label in (
+        ("feed", "餵食"),
+        ("play", "玩耍"),
+        ("sleep", "睡覺"),
+        ("clean", "清潔"),
+    ):
+        assert f'data-action="{action}"' in page_text
+        assert label in page_text
+    assert 'id="pet-face"' not in page_text
+    assert "(^_^)" not in page_text
+    assert 'id="pixel-chick"' in page_text
+    assert 'id="restart-button"' in page_text
+    assert 'id="command-form"' not in page_text
 
     initial = client.get("/api/pet")
     assert initial.status_code == 200
@@ -47,6 +59,35 @@ def test_pet_api_supports_read_and_effective_action(tmp_path: Path) -> None:
     }
     assert fed.json["effective"] is True
     assert fed.json["message"] == "餵食了，飽食度 +25"
+
+
+def test_restart_resets_pet_and_returns_happy_state(tmp_path: Path) -> None:
+    database_path = tmp_path / "pet.db"
+    app = create_app({"TESTING": True, "DATABASE": str(database_path)})
+    save_pet(
+        Pet(
+            hunger=0,
+            mood=0,
+            energy=0,
+            cleanliness=0,
+            is_dead=True,
+        ),
+        database_path,
+    )
+
+    response = app.test_client().post("/api/pet/restart")
+    saved_pet = load_pet(database_path, now=response.json["updated_at"])
+
+    assert response.status_code == 200
+    assert response.json["status"] == "happy"
+    assert response.json["is_dead"] is False
+    assert response.json["message"] == "重新開始了！小雞又精神飽滿了。"
+    assert (
+        saved_pet.hunger,
+        saved_pet.mood,
+        saved_pet.energy,
+        saved_pet.cleanliness,
+    ) == (100, 100, 100, 100)
 
 
 def test_full_stat_action_returns_200_without_saving(
@@ -84,6 +125,135 @@ def test_action_api_rejects_invalid_payload_and_unknown_action(
 
     assert invalid_payload.status_code == 400
     assert unknown_action.status_code == 400
+
+
+def test_zero_energy_marks_pet_dead_and_rejects_actions(tmp_path: Path) -> None:
+    database_path = tmp_path / "pet.db"
+    app = create_app({"TESTING": True, "DATABASE": str(database_path)})
+    save_pet(Pet(energy=0), database_path)
+    client = app.test_client()
+
+    state = client.get("/api/pet")
+    response = client.post("/api/pet/action", json={"action": "sleep"})
+
+    assert state.json["is_dead"] is True
+    assert response.status_code == 409
+    assert "已經死亡" in response.json["error"]
+
+
+def test_sleep_halves_decay_for_40_seconds_and_restores_energy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database_path = tmp_path / "sleeping-pet.db"
+    app = create_app(
+        {
+            "TESTING": True,
+            "DATABASE": str(database_path),
+            "DECAY_INTERVAL_SECONDS": 6,
+        }
+    )
+    current_time = [100.0]
+    monkeypatch.setattr("app.storage.time.time", lambda: current_time[0])
+    save_pet(
+        Pet(
+            hunger=80,
+            mood=80,
+            energy=50,
+            cleanliness=80,
+            updated_at=100,
+            decay_checked_at=100,
+        ),
+        database_path,
+    )
+    client = app.test_client()
+
+    started = client.post("/api/pet/action", json={"action": "sleep"})
+    blocked_action = client.post("/api/pet/action", json={"action": "feed"})
+
+    assert started.status_code == 200
+    assert started.json["sleeping"] is True
+    assert started.json["sleep_remaining_seconds"] == 40
+    assert started.json["energy"] == 50
+    assert started.json["delta"] == {
+        "hunger": 0,
+        "mood": 0,
+        "energy": 0,
+        "cleanliness": 0,
+    }
+    assert started.json["message"] == "開始睡覺，40 秒後醒來。"
+    assert blocked_action.status_code == 409
+
+    current_time[0] = 139
+    still_sleeping = client.get("/api/pet")
+
+    assert still_sleeping.json["sleeping"] is True
+    assert still_sleeping.json["sleep_remaining_seconds"] == 1
+    assert still_sleeping.json["energy"] == 47
+
+    current_time[0] = 140
+    awakened = client.get("/api/pet")
+
+    assert awakened.status_code == 200
+    assert awakened.json["sleeping"] is False
+    assert awakened.json["hunger"] == 63
+    assert awakened.json["mood"] == 74
+    assert awakened.json["energy"] == 77
+    assert awakened.json["cleanliness"] == 71
+
+
+def test_sleep_keeps_low_stats_alive_until_wake(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database_path = tmp_path / "low-stats-sleep.db"
+    app = create_app(
+        {
+            "TESTING": True,
+            "DATABASE": str(database_path),
+            "DECAY_INTERVAL_SECONDS": 6,
+        }
+    )
+    current_time = [100.0]
+    monkeypatch.setattr("app.storage.time.time", lambda: current_time[0])
+    save_pet(
+        Pet(
+            hunger=1,
+            mood=1,
+            energy=1,
+            cleanliness=1,
+            updated_at=100,
+            decay_checked_at=100,
+        ),
+        database_path,
+    )
+    client = app.test_client()
+
+    started = client.post("/api/pet/action", json={"action": "sleep"})
+    current_time[0] = 139
+    still_sleeping = client.get("/api/pet")
+
+    assert started.json["sleeping"] is True
+    assert still_sleeping.json["sleeping"] is True
+    assert still_sleeping.json["is_dead"] is False
+    assert min(
+        still_sleeping.json[name]
+        for name in ("hunger", "mood", "energy", "cleanliness")
+    ) == 1
+
+    current_time[0] = 140
+    awakened = client.get("/api/pet")
+
+    assert awakened.json["sleeping"] is False
+    assert awakened.json["is_dead"] is False
+    assert awakened.json["energy"] == 31
+
+    current_time[0] = 146
+    dead = client.get("/api/pet")
+
+    assert dead.json["is_dead"] is True
+    assert any(
+        dead.json[name] == 0
+        for name in ("hunger", "mood", "energy", "cleanliness")
+    )
 
 
 def test_pet_load_caps_offline_decay_at_24_steps(tmp_path: Path) -> None:
@@ -136,6 +306,30 @@ def test_app_uses_configured_30_second_decay_interval(
     assert response.json["energy"] == 99
     assert response.json["cleanliness"] == 97
     assert response.json["updated_at"] == 130
+
+
+def test_app_accepts_half_second_test_interval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database_path = tmp_path / "fast-pet.db"
+    app = create_app(
+        {
+            "TESTING": True,
+            "DATABASE": str(database_path),
+            "DECAY_INTERVAL_SECONDS": 0.5,
+        }
+    )
+    save_pet(Pet(updated_at=100), database_path)
+    monkeypatch.setattr("app.storage.time.time", lambda: 101)
+
+    response = app.test_client().get("/api/pet")
+
+    assert app.config["DECAY_INTERVAL_SECONDS"] == 0.5
+    assert response.json["hunger"] == 90
+    assert response.json["mood"] == 96
+    assert response.json["energy"] == 98
+    assert response.json["cleanliness"] == 94
+    assert response.json["updated_at"] == 101
 
 
 def test_previous_three_level_database_migrates_stats_to_100(

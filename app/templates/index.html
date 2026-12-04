@@ -9,25 +9,84 @@
   </head>
   <body>
     <main>
-      <h1>我的電子雞</h1>
-      <p id="message" aria-live="polite">正在讀取寵物狀態……</p>
-      <section aria-label="寵物狀態">
-        <p>飽食度：<span id="hunger">--</span></p>
-        <p>心情：<span id="mood">--</span></p>
-        <p>體力：<span id="energy">--</span></p>
-        <p>清潔度：<span id="cleanliness">--</span></p>
-        <p>狀態：<span id="status">--</span></p>
-      </section>
-      <section aria-label="文字交流">
-        <h2>對話</h2>
-        <ol id="conversation" aria-live="polite" aria-relevant="additions"></ol>
-        <p>可輸入：餵食、玩耍、睡覺、清潔</p>
-        <form id="command-form">
-          <label for="command">輸入操作</label>
-          <input id="command" name="command" autocomplete="off" required>
-          <button type="submit">送出</button>
-        </form>
-      </section>
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">POCKET PET · CARE CONSOLE</p>
+          <h1>我的電子雞</h1>
+        </div>
+        <p class="header-note">每天一點照顧，陪小雞好好長大。</p>
+      </header>
+
+      <div class="game-layout">
+        <section class="pet-panel panel" aria-label="寵物狀態">
+          <div class="panel-heading">
+            <h2>小雞房間</h2>
+            <span class="status-chip"><span id="status">--</span></span>
+          </div>
+          <div class="pet-display">
+            <div id="pixel-chick" class="pixel-chick" aria-hidden="true"></div>
+          </div>
+          <p id="message" class="pet-message" aria-live="polite">
+            正在讀取寵物狀態……
+          </p>
+          <dl class="stats-grid">
+            <div class="stat-card">
+              <dt>飽食度</dt>
+              <dd><span id="hunger">--</span><small>/ 100</small></dd>
+            </div>
+            <div class="stat-card">
+              <dt>心情</dt>
+              <dd><span id="mood">--</span><small>/ 100</small></dd>
+            </div>
+            <div class="stat-card">
+              <dt>體力</dt>
+              <dd><span id="energy">--</span><small>/ 100</small></dd>
+            </div>
+            <div class="stat-card">
+              <dt>清潔度</dt>
+              <dd><span id="cleanliness">--</span><small>/ 100</small></dd>
+            </div>
+          </dl>
+        </section>
+
+        <div class="side-panels">
+          <section class="panel care-panel" aria-label="照顧操作">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">TAKE CARE</p>
+                <h2>照顧小雞</h2>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" data-action="feed"><span>＋</span>餵食</button>
+              <button type="button" data-action="play"><span>♪</span>玩耍</button>
+              <button type="button" data-action="sleep"><span>zZ</span>睡覺</button>
+              <button type="button" data-action="clean"><span>✦</span>清潔</button>
+            </div>
+            <button type="button" id="restart-button" class="restart-button">
+              重新開始
+            </button>
+          </section>
+
+          <section class="panel log-panel" aria-label="互動紀錄">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">RECENT EVENTS</p>
+                <h2>互動紀錄</h2>
+              </div>
+              <span class="log-indicator" aria-hidden="true"></span>
+            </div>
+            <ol
+              id="conversation"
+              class="conversation"
+              aria-live="polite"
+              aria-relevant="additions"
+            >
+              <li class="empty-log">還沒有互動，先和小雞打聲招呼吧。</li>
+            </ol>
+          </section>
+        </div>
+      </div>
     </main>
   </body>
 </html>

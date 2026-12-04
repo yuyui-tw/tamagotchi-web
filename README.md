@@ -25,17 +25,22 @@ pytest
 
 ## 功能範圍 (MVP)
 - 一隻寵物，飽食度、心情、體力與清潔度皆為 0–100
-- 操作：餵食、玩耍、睡覺、清潔；主要數值到 100 時操作仍可呼叫，但不產生效果
+- 以餵食、玩耍、睡覺、清潔四個按鈕照顧寵物；主要數值到 100 時操作仍可呼叫，但不產生效果
+- 飽食度、心情、體力或清潔度任一降至 0 時進入死亡狀態，停止接受照顧操作；前端以像素圖顯示狀態，不使用顏文字
 - 預設衰減間隔 `DECAY_INTERVAL_SECONDS=30`，每個間隔依序減少飽食度 5、心情 2、體力 1、清潔度 3
+- 本機 `python run.py` 使用 15 秒衰減間隔，全新寵物未互動約 5 分鐘進入死亡狀態；`create_app()` 預設仍為 30 秒
+- 睡覺持續 40 秒，期間四項數值的衰減速率減半；醒來後恢復體力，睡眠期間暫停其他照顧操作
 - 離線補算最多 24 個衰減間隔；正式版可將間隔設為 3600 秒，即最多補算 24 小時
 - API 操作回應包含 `status`、各數值 `delta`、`effective` 與文字 `message`
 - 存檔於本機 SQLite（data/pet.db，不進版控）
-- `DECAY_INTERVAL_SECONDS` 可由 Flask app 設定覆寫，測試可使用 30 秒
+- `DECAY_INTERVAL_SECONDS` 可由 Flask app 設定覆寫；本機體驗使用 15 秒，測試可使用 30 秒
 - 完全離線，不呼叫任何外部 API
 
 ## 文件
 - 架構：docs/ARCHITECTURE.md
+- 設計說明：docs/DESIGN.md
 - 協作規範：CONTRIBUTING.md
+- 設計說明會隨程式開發與變更同步更新，請以文件反映目前實際行為。
 
 ## GitHub 協作
 - 首次備份與 GitHub 倉庫設定請參考 [CONTRIBUTING.md](CONTRIBUTING.md)。

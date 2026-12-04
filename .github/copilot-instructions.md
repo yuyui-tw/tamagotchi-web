@@ -26,4 +26,4 @@
 - POST /api/pet/action，body: {"action": "feed|play|sleep|clean"}
 - 四項數值為 0–100；各衰減間隔分別減飽食度 5、心情 2、體力 1、清潔度 3。
 - 主要數值滿 100 時操作回傳原狀態；API 回應包含 `status`、`delta`、`effective`、`message`。
-- 前端以文字輸入操作並顯示文字對話，不使用圖像或狀態條。
+- 前端以按鈕操作，顯示文字表情與互動紀錄，不使用圖像或狀態條。

@@ -3,8 +3,17 @@ from pathlib import Path
 
 from flask import Blueprint, Response, current_app, jsonify, render_template, request
 
-from app.pet import ACTION_MAIN_STATS, STAT_NAMES, Pet, apply_action, get_status
-from app.storage import load_pet, save_pet
+from app.pet import (
+    ACTION_MAIN_STATS,
+    SLEEP_DURATION_SECONDS,
+    STAT_NAMES,
+    Pet,
+    PetIsDeadError,
+    PetIsSleepingError,
+    apply_action,
+    get_status,
+)
+from app.storage import load_pet, restart_pet, save_pet
 
 bp = Blueprint("main", __name__)
 
@@ -27,6 +36,27 @@ def _load_pet() -> Pet:
     )
 
 
+def _pet_payload(pet: Pet) -> dict[str, object]:
+    payload = asdict(pet)
+    payload.pop("decay_checked_at")
+    payload.pop("decay_remainder_seconds")
+    payload.pop("sleep_started_at")
+    payload.pop("sleep_until")
+    payload["status"] = get_status(pet)
+    payload["sleeping"] = pet.sleep_until is not None
+    checked_at = (
+        pet.updated_at
+        if pet.decay_checked_at is None
+        else pet.decay_checked_at
+    )
+    payload["sleep_remaining_seconds"] = (
+        max(0.0, pet.sleep_until - checked_at)
+        if pet.sleep_until is not None
+        else 0.0
+    )
+    return payload
+
+
 @bp.get("/")
 def index() -> str:
     return render_template("index.html")
@@ -35,7 +65,18 @@ def index() -> str:
 @bp.get("/api/pet")
 def get_pet() -> Response:
     pet = _load_pet()
-    return jsonify({**asdict(pet), "status": get_status(pet)})
+    return jsonify(_pet_payload(pet))
+
+
+@bp.post("/api/pet/restart")
+def restart_game() -> Response:
+    pet = restart_pet(_database_path())
+    return jsonify(
+        {
+            **_pet_payload(pet),
+            "message": "重新開始了！小雞又精神飽滿了。",
+        }
+    )
 
 
 @bp.post("/api/pet/action")
@@ -47,7 +88,19 @@ def perform_action() -> Response | tuple[Response, int]:
     pet = _load_pet()
     before = pet
     try:
-        pet = apply_action(pet, payload["action"])
+        pet = apply_action(
+            pet,
+            payload["action"],
+            now=(
+                pet.updated_at
+                if pet.decay_checked_at is None
+                else pet.decay_checked_at
+            ),
+        )
+    except PetIsDeadError as error:
+        return jsonify(error=str(error)), 409
+    except PetIsSleepingError as error:
+        return jsonify(error=str(error)), 409
     except ValueError:
         return jsonify(error="不支援此操作。"), 400
 
@@ -58,17 +111,20 @@ def perform_action() -> Response | tuple[Response, int]:
     effective = any(delta.values())
     action_label, stat_label, no_effect_message = ACTION_MESSAGES[payload["action"]]
 
-    if effective:
+    if pet != before:
         save_pet(pet, _database_path())
+
+    if effective:
         amount = delta[ACTION_MAIN_STATS[payload["action"]]]
         message = f"{action_label}，{stat_label} {amount:+d}"
+    elif payload["action"] == "sleep" and pet.sleep_until is not None:
+        message = f"開始睡覺，{SLEEP_DURATION_SECONDS} 秒後醒來。"
     else:
         message = no_effect_message
 
     return jsonify(
         {
-            **asdict(pet),
-            "status": get_status(pet),
+            **_pet_payload(pet),
             "delta": delta,
             "effective": effective,
             "message": message,

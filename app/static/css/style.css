@@ -196,15 +196,6 @@ main {
   background: #d65b54;
 }
 
-.pixel-grave {
-  background: #d8d8d3;
-  box-shadow: inset -2px -2px #92928d, inset 2px 2px #f4f4ef;
-}
-
-.pixel-tombstone-text {
-  background: #111;
-}
-
 .pet-message {
   min-height: 0;
   margin: 0;

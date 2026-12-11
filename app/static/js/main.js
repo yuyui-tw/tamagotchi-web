@@ -119,28 +119,26 @@ const pixelColors = {
   Z: "pixel-sleep",
   R: "pixel-red",
   X: "pixel-x",
-  V: "pixel-grave",
-  T: "pixel-tombstone-text",
 };
-const ripTombstonePixels = [
-  ".......KKKK.......",
-  ".....KKVVVVKK.....",
-  "....KVVVVVVVVK....",
-  "...KVVVVVVVVVVK...",
-  "..KVVVVVVVVVVVVK..",
-  ".KVVVVVVVVVVVVVVK.",
-  "KVVVVVVVVVVVVVVVVK",
-  "KVVVVVVVVVVVVVVVVK",
-  "KVVVVVVVVVVVVVVVVK",
-  "KVVVVVVVVVVVVVVVVK",
-  "KVVVVVVVVVVVVVVVVK",
-  "KVVVVVVVVVVVVVVVVK",
-  "KVVVVVVVVVVVVVVVVK",
-  "KVVVVVVVVVVVVVVVVK",
-  "KVVVVVVVVVVVVVVVVK",
-  "KKKKKKKKKKKKKKKKKK",
-  "....G....G....G...",
-  "..GGGGGGGGGGGGGG..",
+const friedChickenBucketPixels = [
+  "......OO....OO....",
+  ".....OOOO..OOOO...",
+  "....OOOOOOOOOO....",
+  "..KKKKKKKKKKKKKK..",
+  "..KRRRRRRRRRRRRK..",
+  "..KWWWWWWWWWWWWK..",
+  "..KWWWWWWWWWWWWK..",
+  "..KRRRRRRRRRRRRK..",
+  "..KRRRRRRRRRRRRK..",
+  "..KWWWWWWWWWWWWK..",
+  "..KWWWWWWWWWWWWK..",
+  "...KRRRRRRRRRRK...",
+  "...KRRRRRRRRRRK...",
+  "...KWWWWWWWWWWK...",
+  "....KWWWWWWWWK....",
+  "....KRRRRRRRRK....",
+  "....KKKKKKKKKK....",
+  ".....KKKKKKKK.....",
 ];
 const pixelOverlays = {
   happy: [
@@ -211,35 +209,7 @@ const pixelOverlays = {
     [13, 17, "Y"],
     [14, 16, "Y"],
   ],
-  dead: [
-    [6, 5, "T"],
-    [6, 6, "T"],
-    [6, 7, "T"],
-    [6, 9, "T"],
-    [6, 11, "T"],
-    [6, 12, "T"],
-    [6, 13, "T"],
-    [7, 5, "T"],
-    [7, 7, "T"],
-    [7, 9, "T"],
-    [7, 11, "T"],
-    [7, 13, "T"],
-    [8, 5, "T"],
-    [8, 6, "T"],
-    [8, 7, "T"],
-    [8, 9, "T"],
-    [8, 11, "T"],
-    [8, 12, "T"],
-    [8, 13, "T"],
-    [9, 5, "T"],
-    [9, 7, "T"],
-    [9, 9, "T"],
-    [9, 11, "T"],
-    [10, 5, "T"],
-    [10, 7, "T"],
-    [10, 9, "T"],
-    [10, 11, "T"],
-  ],
+  dead: [],
   feed: [
     [1, 2, "G"],
     [2, 1, "A"],
@@ -295,7 +265,8 @@ let latestPet = null;
 let interactionTimeout = null;
 
 function drawPixelChick(spriteName, pet = null) {
-  const basePixels = spriteName === "dead" ? ripTombstonePixels : baseChickPixels;
+  const basePixels =
+    spriteName === "dead" ? friedChickenBucketPixels : baseChickPixels;
   const spritePixels = basePixels.map((row) => [...row]);
   const overlays = new Set();
   if (pet && !pet.is_dead) {
